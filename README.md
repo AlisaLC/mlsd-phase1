@@ -2,7 +2,6 @@
 
 - Name: TODO
 - Student ID: TODO (also in `params.yaml`)
-- Variant: TODO (A, B, C or D)
 
 ## How to run
 
@@ -12,11 +11,11 @@ day, the pipeline container needs about 4 GB of memory and MLflow about 0.5 GB, 
 Desktop: Settings > Resources; WSL2: `memory=` in `%UserProfile%\.wslconfig`).
 
 ```bash
-make download    # your slice of drop 1 into drops/, one YYYYMMDD.csv.gz per day
+make download    # the site slice of drop 1 into drops/, one YYYYMMDD.csv.gz per day
 make train
 ```
 
-`make download` reads your slice from `params.yaml`, so set it first (Setup, step 2). It downloads Avazu once
+`make download` writes the slice set in `params.yaml` (`site` in Phase 1). It downloads Avazu once
 (1.3 GB, about 7 minutes at 3 MB/s, resumed if interrupted) into `.cache/`, then writes the days, which takes a
 few more minutes. If Hugging Face is blocked, download from its mirror:
 
@@ -30,11 +29,11 @@ To keep the drops elsewhere, set `RAW_DIR` for both commands. When Phase 2 opens
 
 | Target | What it does |
 |---|---|
-| `make download` | writes your slice of drop `DROP` (1 by default) to `RAW_DIR` (`drops/` by default) |
+| `make download` | writes the slice of drop `DROP` (1 by default) to `RAW_DIR` (`drops/` by default) |
 | `make data` | ingests and validates every day in `RAW_DIR` (`dvc repro ingest`, `RAW_DIR` mounted at `data/raw`) |
 | `make train` | `make data`, starts MLflow, `dvc repro`, then `src/train/register.py`, which moves `champion` |
 | `make test` | the public tests, on synthetic data (no `RAW_DIR` needed) |
-| `make synth` | writes a small synthetic drop of your slice to `synth-raw/` (see below the table) |
+| `make synth` | writes a small synthetic drop of the slice to `synth-raw/` (see below the table) |
 | `make shell` | a shell in the pipeline container; `RAW_DIR` is not mounted there, so run stages with `make` |
 | `make lock` | re-pins `requirements.txt` after you add a package to `requirements.in` |
 | `make push` | `dvc push` to a local remote, `../mini-ctr-dvc-remote` by default (`DVC_REMOTE=...`) |
@@ -50,7 +49,7 @@ set another one, such as `export MLFLOW_PORT=5050`.
 
 ## Design
 
-TODO: at most one page, answering the four questions of the handout's Design section.
+TODO: at most one page, answering the three questions of the handout's Design section.
 
 ---
 
@@ -64,13 +63,14 @@ The rest of this file describes the starter repository. Keep it: the Phase 2 pul
    git clone <starter repository URL> mini-ctr && cd mini-ctr
    git remote rename origin upstream
    git remote add origin <your private repository URL>
-   git push -u origin main
+   git push -u origin master
    ```
-   When Phase 2 opens, `git pull --no-rebase upstream main` merges its parts into your history. Phase 2 adds files
+   When Phase 2 opens, `git pull --no-rebase upstream master` merges its parts into your history. Phase 2 adds files
    and changes the Makefile, the compose file, the requirements and this README, so the pull can conflict where you
    changed those too. Keep your parts and take the new ones.
-2. In `params.yaml`, set `student_id` and `slice` (`site` for variants A and B, `app` for C and D). Registration,
-   the last step of `make train`, refuses the placeholder `student_id`.
+2. In `params.yaml`, set `student_id` to yours, in quotes. Keep the other values, including `slice: site`,
+   except that you may add key types to `stats.key_types`.
+   Registration, the last step of `make train`, refuses the placeholder `student_id`.
 3. Run `make test`. The first run builds the image `mini-ctr-pipeline:local`, which takes a few minutes. Later runs
    reuse it; it is rebuilt only when `requirements.txt`, `docker/pipeline.Dockerfile` or `BASE_IMAGE` changes. On the
    untouched starter, every test that reaches a `TODO(student)` fails with its `NotImplementedError`, and the others
@@ -84,9 +84,11 @@ the mirrors in your shell profile, so that every build uses them, including the 
 
 ```bash
 export APT_MIRROR=https://repo.hmirror.ir/debian PIP_INDEX_URL=https://repo.hmirror.ir/python/simple/
+export BASE_IMAGE=docker.arvancloud.ir/python:3.11.18-slim
 ```
 
-These worked from Iran in November 2026; any Debian and PyPI mirror does.
+These worked from Iran in November 2026; any Debian and PyPI mirror, and any registry with the same Python image,
+does.
 
 `APT_MIRROR` replaces Debian's sources with the mirror's main and updates suites, and needs a Debian base image.
 Set `BASE_IMAGE` only to pull the same Python image from another registry: the service in Phase 2 runs Python
@@ -143,7 +145,7 @@ RAW_DIR ──(mounted at data/raw)──> ingest ──> data/clean/day=*/ ─�
 Check that a clean machine can rebuild everything from what you pushed:
 
 ```bash
-git push origin main
+git push origin master
 make down                     # the check starts its own MLflow on the same port
 git clone <your repository> ../mini-ctr-check && cd ../mini-ctr-check
 RAW_DIR=../mini-ctr/drops make train    # your drops, from the original clone

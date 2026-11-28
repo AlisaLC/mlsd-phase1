@@ -44,7 +44,7 @@ def build_stats(clean_root: Path, stats_root: Path, params: dict) -> None:
     publisher_col = publisher_column(params)
     # A drop of the other slice has one placeholder value in the publisher column: `slice` is wrong in params.yaml.
     if read_clean_day(day=first_day, root=clean_root, columns=[publisher_col])[publisher_col].nunique() == 1:
-        sys.exit(f"{publisher_col} has one value on {first_day}: is `slice` in params.yaml your variant's slice?")
+        sys.exit(f"{publisher_col} has one value on {first_day}: is `slice` in params.yaml site, as Phase 1 asks?")
     shutil.rmtree(stats_root, ignore_errors=True)
     for day in stats_days:
         stats = compute_stats(
